@@ -91,7 +91,57 @@ def listar_pessoas() -> bool:
         return False
 
 def atualizar_pessoa() -> bool:
-    pass
+    print("\n --- ATUALIZAÇÃO DE DADOS CADASTRAIS ---")
+        
+    # Listar todos
+    listar_pessoas()
+        
+    # Perguntar o ID da alteração
+    entrada = input("Digite o código da pessoa que deseja alterar os dados: ").strip()
+    if not entrada.isdigit():
+        print("\n[ERRO] O código deve ser um número inteiro!")
+        return False
+        
+    # Buscar se a pessoa existe
+    vcod = int(entrada)
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cursor = db.cursor()
+            cursor.execute("SELECT nome, altura FROM pessoas WHERE cod = ?;", (vcod,))
+            pessoa = cursor.fetchone()
+                
+            if not pessoa:
+                print(f"\n[ERRO] Nenhuma pessoa encontrada com o código {vcod}.")
+                return False
+    
+            # Mostrar os dados da pessoa
+            vnome, valtura = pessoa
+            print("[ALERTA] Pressione [ENTER] para manter o valor atual.")
+    
+            # Atualizar os dados da pessoa
+            novo_nome = input(f"Digite o novo nome para {vnome}: ").strip()
+            if not novo_nome:
+                novo_nome = vnome  # Mantém o nome atual se não for fornecido um novo
+            nova_altura = input(f"Digite a nova altura para {vnome} (em metros): ").strip().replace(",", ".")
+            if not nova_altura:
+                nova_altura = valtura  # Mantém a altura atual se não for fornecida uma nova
+            else:
+                try:
+                    nova_altura = float(nova_altura)
+                    if nova_altura <= 0.30 or nova_altura >= 3.00:
+                        print("\n[ERRO] Valor incoerente para altura!")
+                        return False
+                except ValueError:
+                    print("\n[ERRO] A altura deve ser um número real!")
+                return False
+
+            cursor.execute("UPDATE pessoas SET nome = ?, altura = ? WHERE cod = ?;", (novo_nome, float(nova_altura), vcod))
+            print(f"\n[INFO] Dados da pessoa {vnome} atualizados com sucesso!")
+            return True
+    
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Ocorreu um erro ao buscar a pessoa: {erro}")
+        return False
 
 def excluir_pessoa() -> bool:
     print("\n --- EXCLUSÃO DE PESSOAS ---")
@@ -127,6 +177,7 @@ def excluir_pessoa() -> bool:
                 print("\n[INFO] Exclusão cancelada.")
                 return True
 
+            # Excluir a pessoa do banco de dados
             cursor.execute("DELETE FROM pessoas WHERE cod = ?;", (vcod,))
             print(f"\n[INFO] Pessoa {vnome} excluída com sucesso!")
             return True
@@ -134,13 +185,6 @@ def excluir_pessoa() -> bool:
     except sqlite3.Error as erro:
         print(f"[ERRO] Ocorreu um erro ao buscar a pessoa: {erro}")
         return False
-    
-    
-
-    # Excluir a pessoa do banco de dados
-
-
-    pass
 
 def buscar_por_nome() -> bool:
     print("\n --- BUSCA DE PESSOA POR NOME ---")
