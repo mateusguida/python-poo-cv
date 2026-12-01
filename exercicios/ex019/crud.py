@@ -64,13 +64,112 @@ def cadastrar_pessoa() -> bool:
         return False
 
 def listar_pessoas() -> bool:
-    pass
+    print("\n --- LISTAGEM COMPLETA DE PESSOAS CADASTRADAS ---")
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cursor = db.cursor()
+            cursor.execute("SELECT cod, nome, altura FROM pessoas ORDER BY nome;")
+            primeiro = cursor.fetchone()
+
+            if not primeiro:
+                print("\n[INFO] Nenhuma pessoa cadastrada.")
+                return True
+
+            print("\n" + "=" * 45)
+            print(f"{'CÓD':<6}{'NOME':<28}{'ALTURA (m)':>8}")
+            print(f"-" * 45)
+
+            vcod, vnome, valtura = primeiro
+            print(f"{vcod:<6}{vnome:<28}{valtura:>8.2f} m")
+            for vcod, vnome, valtura in cursor:
+                print(f"{vcod:<6}{vnome:<28}{valtura:>8.2f} m")
+            print("\n" + "=" * 45)
+            return True
+        
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Ocorreu um erro ao listar as pessoas: {erro}")
+        return False
 
 def atualizar_pessoa() -> bool:
     pass
 
 def excluir_pessoa() -> bool:
+    print("\n --- EXCLUSÃO DE PESSOAS ---")
+    
+    # Listar todos
+    listar_pessoas()
+    
+    # Perguntar o ID da exclusão
+    entrada = input("Digite o código da pessoa que deseja excluir: ").strip()
+    if not entrada.isdigit():
+        print("\n[ERRO] O código deve ser um número inteiro!")
+        return False
+    
+    # Buscar se a pessoa existe
+    vcod = int(entrada)
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cursor = db.cursor()
+            cursor.execute("SELECT nome, altura FROM pessoas WHERE cod = ?;", (vcod,))
+            pessoa = cursor.fetchone()
+            
+            if not pessoa:
+                print(f"\n[ERRO] Nenhuma pessoa encontrada com o código {vcod}.")
+                return False
+
+            # Mostrar os dados da pessoa
+            vnome, valtura = pessoa
+            print(f"\nPessoa encontrada: {vnome}, Altura: {valtura:.2f} m")
+
+            # Perguntar se deseja realmente excluir
+            conf = input("Deseja realmente excluir esta pessoa? (s/n): ").strip().lower()
+            if conf != 's':
+                print("\n[INFO] Exclusão cancelada.")
+                return True
+
+            cursor.execute("DELETE FROM pessoas WHERE cod = ?;", (vcod,))
+            print(f"\n[INFO] Pessoa {vnome} excluída com sucesso!")
+            return True
+
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Ocorreu um erro ao buscar a pessoa: {erro}")
+        return False
+    
+    
+
+    # Excluir a pessoa do banco de dados
+
+
     pass
 
 def buscar_por_nome() -> bool:
-    pass
+    print("\n --- BUSCA DE PESSOA POR NOME ---")
+    nome = input("Digite o nome da pessoa: ").strip()
+    if not nome:
+        print("\n[ERRO] O nome não pode ser vazio!")
+        return False
+
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cursor = db.cursor()
+            cursor.execute("SELECT cod, nome, altura FROM pessoas WHERE nome LIKE ? ORDER BY nome;", (f"%{nome}%",))
+            primeiro = cursor.fetchone()
+            
+            if not primeiro:
+                print(f"\n[INFO] Nenhuma pessoa cadastrada com o termo {nome}.")
+                return True
+            
+            print("\n" + "=" * 45)
+            print(f"{'CÓD':<6}{'NOME':<28}{'ALTURA (m)':>8}")
+            print(f"-" * 45)
+            
+            vcod, vnome, valtura = primeiro
+            print(f"{vcod:<6}{vnome:<28}{valtura:>8.2f} m")
+            for vcod, vnome, valtura in cursor:
+                print(f"{vcod:<6}{vnome:<28}{valtura:>8.2f} m")
+                print("\n" + "=" * 45)
+            return True
+
+    except sqlite3.Error as erro:
+        print(f"[ERRO] Ocorreu um erro ao buscar a pessoa: {erro}")
+        return False
