@@ -13,6 +13,32 @@ class Pessoa(peewee.Model):
 db.connect()
 db.create_tables([Pessoa])
 
+# Inclusão de pessoas
+
+nova, status = Pessoa.get_or_create(nome='Mateus', bairro='Centro')
+if status:
+    print(f'Pessoa {nova.nome} cadastrada com sucesso!')
+else:
+    print(f'Não consegui cadastrar a pessoa {nova.nome}.')
+
+# Alteração de dados
+try:
+    pess = Pessoa.get_by_id(3)
+    pess.bairro = 'Copacabana'
+    pess.save()
+    print(f'Pessoa {pess.nome} atualizada com sucesso!')
+except Pessoa.DoesNotExist:
+    print('Pessoa não encontrada.')
+
+# Exclusão de dados
+
+try:
+    pess = Pessoa.get_by_id(2)
+    pess.delete_instance()
+    print(f'Pessoa {pess.nome} excluída com sucesso!')
+except Pessoa.DoesNotExist:
+    print('Pessoa não encontrada.')
+
 # Listagem de Pessoas
 
 galera = Pessoa.select().order_by(Pessoa.nome)
